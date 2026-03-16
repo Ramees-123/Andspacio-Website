@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+            padding: 50px;
+            text-align: center;
+        }
+        
+        .video-container {
+            max-width: 400px;
+            margin: 0 auto;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        video {
+            width: 100%;
+            height: auto;
+            aspect-ratio: 9 / 16;
+            display: block;
+        }
+        
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.6));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10;
+        }
+        
+        .play-btn {
+            width: 80px;
+            height: 80px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid rgba(255,255,255,0.3);
+            cursor: pointer;
+        }
+        
+        .console-output {
+            margin-top: 30px;
+            text-align: left;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        
+        .status {
+            margin-top: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>Video Functionality Test</h1>
+    
+    <div class="video-container">
+        <div class="overlay" id="videoOverlay">
+            <div class="play-btn" id="playButton">
+                ▶
+            </div>
+        </div>
+        <video 
+            id="testVideo" 
+            controls 
+            preload="auto"
+            poster="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=1200&q=80"
+            playsinline>
+            <source src="src/assets/InterioVedio.mp4" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+    </div>
+    
+    <div class="status" id="status">Status: Ready to test</div>
+    
+    <div class="console-output" id="consoleOutput"></div>
+    
+    <script>
+        const consoleOutput = document.getElementById('consoleOutput');
+        const statusEl = document.getElementById('status');
+        const video = document.getElementById('testVideo');
+        const overlay = document.getElementById('videoOverlay');
+        const playButton = document.getElementById('playButton');
+        
+        function log(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            consoleOutput.innerHTML += `[${timestamp}] ${message}<br>`;
+            consoleOutput.scrollTop = consoleOutput.scrollHeight;
+            console.log(message);
+        }
+        
+        function updateStatus(message) {
+            statusEl.textContent = `Status: ${message}`;
+        }
+        
+        // Test video loading
+        log('Video element loaded');
+        log('Video source: ' + video.src);
+        log('Video readyState: ' + video.readyState);
+        
+        // Video event listeners
+        video.addEventListener('loadstart', () => {
+            log('Video loadstart event fired');
+            updateStatus('Video loading...');
+        });
+        
+        video.addEventListener('loadedmetadata', () => {
+            log('Video loadedmetadata event fired');
+            log('Video duration: ' + video.duration);
+            log('Video dimensions: ' + video.videoWidth + 'x' + video.videoHeight);
+            updateStatus('Video metadata loaded');
+        });
+        
+        video.addEventListener('canplay', () => {
+            log('Video canplay event fired');
+            updateStatus('Video ready to play');
+        });
+        
+        video.addEventListener('play', () => {
+            log('Video play event fired');
+            updateStatus('Video is playing');
+            overlay.style.display = 'none';
+        });
+        
+        video.addEventListener('pause', () => {
+            log('Video pause event fired');
+            updateStatus('Video paused');
+            overlay.style.display = 'flex';
+        });
+        
+        video.addEventListener('ended', () => {
+            log('Video ended event fired');
+            updateStatus('Video ended');
+            overlay.style.display = 'flex';
+        });
+        
+        video.addEventListener('error', (e) => {
+            log('Video error event fired: ' + e);
+            updateStatus('Video error occurred');
+        });
+        
+        // Click handlers
+        function playVideo() {
+            log('Play function called');
+            
+            try {
+                log('Attempting video.play()...');
+                const playPromise = video.play();
+                
+                if (playPromise !== undefined) {
+                    playPromise.then(() => {
+                        log('Play promise resolved successfully');
+                        overlay.style.display = 'none';
+                    }).catch((error) => {
+                        log('Play promise rejected: ' + error);
+                        try {
+                            video.play();
+                            overlay.style.display = 'none';
+                        } catch (e) {
+                            log('Direct play also failed: ' + e);
+                        }
+                    });
+                } else {
+                    log('No play promise, trying direct play');
+                    video.play();
+                    overlay.style.display = 'none';
+                }
+            } catch (error) {
+                log('Initial play attempt failed: ' + error);
+                
+                // Fallback attempts
+                setTimeout(() => {
+                    try {
+                        log('Fallback attempt 1');
+                        video.play();
+                        overlay.style.display = 'none';
+                    } catch (e) {
+                        log('Fallback 1 failed: ' + e);
+                        
+                        setTimeout(() => {
+                            try {
+                                log('Fallback attempt 2');
+                                video.play();
+                                overlay.style.display = 'none';
+                            } catch (e2) {
+                                log('Fallback 2 failed: ' + e2);
+                                updateStatus('All play attempts failed');
+                            }
+                        }, 500);
+                    }
+                }, 100);
+            }
+        }
+        
+        // Add click events
+        overlay.addEventListener('click', playVideo);
+        playButton.addEventListener('click', playVideo);
+        
+        log('Click handlers attached');
+        updateStatus('Ready - Click anywhere on the video to play');
+    </script>
+</body>
+</html>
