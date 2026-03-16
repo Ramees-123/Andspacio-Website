@@ -23,6 +23,11 @@ tmp/
 *.zip
 *.psd
 
+# Temporary image ignore (for repo cleanup)
+*.png
+*.jpg
+*.jpeg
+
 # IDE
 .vscode/
 .idea/
